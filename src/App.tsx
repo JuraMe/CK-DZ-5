@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
-import ProductList from './components/ProductList'
-import RequestState from './components/RequestState'
-import SearchForm from './components/SearchForm'
+import { Route, Routes } from 'react-router-dom'
+import Navigation from './components/Navigation'
+import CatalogPage from './pages/CatalogPage'
+import FavoritesPage from './pages/FavoritesPage'
+import NotFoundPage from './pages/NotFoundPage'
+import ProductPage from './pages/ProductPage'
 import type { Product } from './types'
 import type { LoadStatus, ProductsResponse } from './types'
 
@@ -10,7 +13,7 @@ const PRODUCTS_URL = 'https://dummyjson.com/products?limit=30'
 export default function App() {
   const [products, setProducts] = useState<Product[]>([])
   const [status, setStatus] = useState<LoadStatus>('loading')
-  const [query, setQuery] = useState('')
+  const [favoriteIds, setFavoriteIds] = useState<number[]>([])
 
   useEffect(() => {
     let ignore = false
@@ -40,39 +43,64 @@ export default function App() {
     }
   }, [])
 
-  const normalizedQuery = query.toLowerCase()
-  const visibleProducts = products.filter((product) => product.title.toLowerCase().includes(normalizedQuery))
+  function toggleFavorite(id: number) {
+    setFavoriteIds((current) => current.includes(id)
+      ? current.filter((favoriteId) => favoriteId !== id)
+      : [...current, id])
+  }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
-          <h1 className="text-xl font-bold sm:text-2xl">Каталог товаров</h1>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <p className="text-lg font-bold sm:text-xl">Каталог товаров</p>
+          <Navigation favoritesCount={favoriteIds.length} />
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-        <p className="text-slate-600">Товары из DummyJSON: название, категория и цена. Поиск работает по названию.</p>
-
-        <div className="mt-4">
-          <SearchForm onSearch={setQuery} onReset={() => setQuery('')} />
-        </div>
-
-        <div className="mt-6">
-          {status === 'ready' ? (
-            <>
-              {visibleProducts.length > 0 && (
-                <p className="mb-4 text-sm text-slate-600">
-                  {query ? `По запросу «${query}» найдено: ${visibleProducts.length}` : `Всего товаров: ${visibleProducts.length}`}
-                </p>
-              )}
-              <ProductList products={visibleProducts} emptyText="Ничего не найдено" />
-            </>
-          ) : (
-            <RequestState status={status} />
-          )}
-        </div>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <CatalogPage
+                products={products}
+                status={status}
+                favoriteIds={favoriteIds}
+                onToggleFavorite={toggleFavorite}
+              />
+            }
+          />
+          <Route
+            path="/favorites"
+            element={
+              <FavoritesPage
+                products={products}
+                favoriteIds={favoriteIds}
+                onToggleFavorite={toggleFavorite}
+              />
+            }
+          />
+          <Route
+            path="/products/:id"
+            element={
+              <ProductPage
+                products={products}
+                status={status}
+                favoriteIds={favoriteIds}
+                onToggleFavorite={toggleFavorite}
+              />
+            }
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
       </main>
+
+      <footer className="border-t border-slate-200 bg-white">
+        <p className="mx-auto max-w-6xl px-4 py-4 text-sm text-slate-500 sm:px-6">
+          Учебный проект · Данные: DummyJSON
+        </p>
+      </footer>
     </div>
   )
 }
